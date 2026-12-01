@@ -120,8 +120,8 @@ $(EXE):$(BWA_LIB) $(SAFE_STR_LIB) src/main.o
 $(BWA_LIB):$(OBJS)
 	ar rcs $(BWA_LIB) $(OBJS)
 
-$(SAFE_STR_LIB):
-	cd ext/safestringlib/ && $(MAKE) clean && $(MAKE) CC=$(CC) directories libsafestring.a
+$(SAFE_STR_LIB): ext/safestringlib-build.mk $(wildcard ext/safestringlib/safeclib/*.c ext/safestringlib/safeclib/*.h ext/safestringlib/include/*.h)
+	$(MAKE) -C ext/safestringlib -f makefile -f ../safestringlib-build.mk CC="$(CC)" libsafestring.a
 
 clean:
 	rm -fr src/*.o $(BWA_LIB) $(EXE) bwa-mem2.sse41 bwa-mem2.sse42 bwa-mem2.avx bwa-mem2.avx2 bwa-mem2.avx512bw
