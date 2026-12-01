@@ -1,0 +1,37 @@
+name: Native alignment validation
+on:
+  pull_request:
+  push:
+    branches: [master]
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  alignment:
+    name: Native build and alignment smoke
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@a8aced33d59dcddd17d36215c53c8aca5e09c131 # main
+        with:
+          cache-size-mib: 1024
+      - name: Build SSE4.1 baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/compiler-wrappers"
+          printf '#!/bin/sh\nexec sccache gcc "$@"\n' > "$RUNNER_TEMP/compiler-wrappers/cc"
+          printf '#!/bin/sh\nexec sccache g++ "$@"\n' > "$RUNNER_TEMP/compiler-wrappers/cxx"
+          chmod +x "$RUNNER_TEMP/compiler-wrappers/"{cc,cxx}
+          make -j"$(nproc)" arch=sse41 CC="$RUNNER_TEMP/compiler-wrappers/cc" CXX="$RUNNER_TEMP/compiler-wrappers/cxx" all
+      - run: bash test/ci-smoke.sh
+      - if: always()
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@a8aced33d59dcddd17d36215c53c8aca5e09c131 # main
